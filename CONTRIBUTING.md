@@ -4,19 +4,18 @@ Skills in this repo follow Anthropic's [Agent Skills](https://docs.claude.com/en
 
 ## Folder layout
 
-Each skill is one folder under `skills/`:
+Each skill is one folder at the repo root:
 
 ```
-skills/
-└── my-skill/
-    ├── SKILL.md              ← required
-    ├── reference/            ← optional supporting docs (loaded on demand)
-    │   └── api-notes.md
-    └── scripts/              ← optional helper scripts
-        └── run.sh
+my-skill/
+├── SKILL.md              ← required
+├── reference/            ← optional supporting docs (loaded on demand)
+│   └── api-notes.md
+└── scripts/              ← optional helper scripts
+    └── run.sh
 ```
 
-The folder name **is** the skill name (kebab-case, lowercase, no spaces).
+The folder name **is** the skill name (kebab-case, lowercase, no spaces). It maps directly to a folder under `~/.claude/skills/` (or your project's `.claude/skills/`) when installed.
 
 ## SKILL.md format
 
@@ -69,7 +68,7 @@ If your skill calls the Cornell AI Gateway:
 
 1. Open an issue using the **New skill proposal** template. Describe the skill, the trigger phrase / use case, and any external dependencies.
 2. Wait for a thumbs-up from a maintainer before writing the skill. We want to avoid overlap with existing skills and keep the catalog focused.
-3. Open a PR adding `skills/<your-skill>/` and updating the **Available skills** table in `README.md`.
+3. Open a PR adding `<your-skill>/` at the repo root and updating the **Available skills** table in `README.md`.
 4. Test the skill locally (drop the folder in `~/.claude/skills/`, restart Claude Code, run it).
 
 ## Reporting a bug in a skill

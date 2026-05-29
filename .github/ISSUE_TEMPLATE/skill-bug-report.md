@@ -7,7 +7,7 @@ labels: ["bug"]
 
 ## Skill
 
-Which skill folder? (e.g., `skills/gemini-search/`)
+Which skill folder? (e.g., `gemini-search/`)
 
 ## Invocation
 

@@ -23,7 +23,7 @@ When the skill folder is placed in a [skills directory](https://docs.claude.com/
 
 | Skill | Description |
 |---|---|
-| [`gemini-search`](skills/gemini-search/) | Grounded web search via Gemini + Google Enterprise Web Search, called through the Cornell AI Gateway. Returns Gemini's answer with inline citations and Search Suggestions. |
+| [`gemini-search`](gemini-search/) | Grounded web search via Gemini + Google Enterprise Web Search, called through the Cornell AI Gateway. Returns Gemini's answer with inline citations and Search Suggestions. |
 
 ## Install a skill (Claude Code)
 
@@ -37,11 +37,11 @@ Then drop the skill folder in:
 ```bash
 # Personal install
 git clone https://github.com/cu-aaii/claude-skills.git /tmp/cu-claude-skills
-cp -r /tmp/cu-claude-skills/skills/gemini-search ~/.claude/skills/
+cp -r /tmp/cu-claude-skills/gemini-search ~/.claude/skills/
 
 # Or a sparse one-skill grab without cloning the whole repo:
 mkdir -p ~/.claude/skills/gemini-search
-curl -sSL https://raw.githubusercontent.com/cu-aaii/claude-skills/main/skills/gemini-search/SKILL.md \
+curl -sSL https://raw.githubusercontent.com/cu-aaii/claude-skills/main/gemini-search/SKILL.md \
   -o ~/.claude/skills/gemini-search/SKILL.md
 ```
 
