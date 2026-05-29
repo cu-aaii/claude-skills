@@ -233,3 +233,9 @@ This skill uses **Web Grounding for Enterprise** (`enterpriseWebSearch`), govern
 
 - **No customer data logging.** The standard 30-day storage provision for debugging is deleted for Enterprise. Google does not log customer data.
 - **Curated web index.** Enterprise uses a subset of Google Search, selected for regulated industries. Fast-changing content updates every ~6 hours; the full index refreshes every ~24 hours. Coverage may be narrower than standard Google Search grounding.
+
+---
+
+## Credits
+
+Original skill author: **Jai Chandnani** ([@jaichandnani](https://github.com/jaichandnani)), Cornell AI Hub.

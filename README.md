@@ -21,9 +21,9 @@ When the skill folder is placed in a [skills directory](https://docs.claude.com/
 
 ## Available skills
 
-| Skill | Description |
-|---|---|
-| [`gemini-search`](gemini-search/) | Grounded web search via Gemini + Google Enterprise Web Search, called through the Cornell AI Gateway. Returns Gemini's answer with inline citations and Search Suggestions. |
+| Skill | Description | Author |
+|---|---|---|
+| [`gemini-search`](gemini-search/) | Grounded web search via Gemini + Google Enterprise Web Search, called through the Cornell AI Gateway. Returns Gemini's answer with inline citations and Search Suggestions. | [@jaichandnani](https://github.com/jaichandnani) |
 
 ## Install a skill (Claude Code)
 
