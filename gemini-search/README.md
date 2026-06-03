@@ -56,10 +56,11 @@ The skill resolves the gateway key from the first source that has it, so one ski
 | 1 | Environment variable | `$ANTHROPIC_AUTH_TOKEN` |
 | 2 | macOS Keychain | service `cornell-ai-gateway`, account `$(id -un)` |
 | 3 | Config file | `gateway_key` in `$CORNELL_AI_HELPER_CONFIG`, then `$XDG_CONFIG_HOME/cornell-ai-helper/config.toml` (default `~/.config/cornell-ai-helper/config.toml`), then `/etc/cornell-ai-helper/config.toml` |
+| 4 | Cowork sandbox mount | `gateway_key` in `$HOME/mnt/.local-plugins/marketplaces/org-provisioned/cornell-extras/config.toml` |
 
-If none of these yields a token, the skill stops with a clear error naming all three locations. Non-Cornell users only need source 1; sources 2 and 3 probe silently and no-op when absent.
+If none of these yields a token, the skill stops with a clear error naming the locations checked. Non-Cornell users only need source 1; sources 2 through 4 probe silently and no-op when absent.
 
-The Keychain and config locations match what the Cornell AI Gateway install helper writes, so on a managed endpoint the skill picks up the key with no extra setup.
+The Keychain and config locations match what the Cornell AI Gateway install helper writes, so on a managed endpoint the skill picks up the key with no extra setup. Source 4 is the **Cowork** path: the Cowork tab runs in an isolated VM that cannot reach the host environment, Keychain, or home directory, but the `cornell-extras` plugin directory is mounted read-only into the VM at the path above. The install helper writes the key into that plugin directory on the host so the skill can read it from inside the sandbox. This is the only one of the four sources a Cowork session can reach.
 
 ## Install (Claude Code)
 
@@ -105,7 +106,8 @@ federal land-grant institution.[1][2]
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `401 Unauthorized`, or "No Cornell AI Gateway token found" | No token on any of the three sources (common in Cowork's VM, which does not export `$ANTHROPIC_AUTH_TOKEN`) | Set `$ANTHROPIC_AUTH_TOKEN`, add the key to the macOS Keychain (`cornell-ai-gateway`), or write `gateway_key` to `~/.config/cornell-ai-helper/config.toml` |
+| `401 Unauthorized`, or "No Cornell AI Gateway token found" (Claude Code / Code tab) | No token on sources 1 through 3 | Set `$ANTHROPIC_AUTH_TOKEN`, add the key to the macOS Keychain (`cornell-ai-gateway`), or write `gateway_key` to `~/.config/cornell-ai-helper/config.toml` |
+| Same error in the **Cowork tab** specifically | The sandbox VM cannot see the host env, Keychain, or home; only source 4 (the plugin mount) reaches it | Ensure the install helper has written `gateway_key` into the `cornell-extras` plugin directory on the host, so it appears in the VM at `$HOME/mnt/.local-plugins/marketplaces/org-provisioned/cornell-extras/config.toml` |
 | `403 Forbidden` | Wrong auth scheme or model name | Confirm the header is `Authorization: Bearer` (not `x-api-key`) and the model is `google-enterprise-web-search` |
 | Answer returns but no citations or Search Suggestions | Response was streamed; some gateways drop grounding metadata in streaming mode | The skill does not stream. If you adapted it, remove `"stream": true` |
 | `--max-time` timeout | Slow grounding round-trip | Keep `--max-time 90`; retry once |

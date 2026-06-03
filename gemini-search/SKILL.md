@@ -55,6 +55,7 @@ The Cornell AI Gateway key reaches Claude by different paths depending on where 
 1. `$ANTHROPIC_AUTH_TOKEN` environment variable.
 2. macOS Keychain: service `cornell-ai-gateway`, account `$(id -un)`.
 3. Config file field `gateway_key`, checked at `$CORNELL_AI_HELPER_CONFIG`, then `$XDG_CONFIG_HOME/cornell-ai-helper/config.toml` (default `~/.config/cornell-ai-helper/config.toml`), then `/etc/cornell-ai-helper/config.toml`.
+4. Cowork sandbox mount: `$HOME/mnt/.local-plugins/marketplaces/org-provisioned/cornell-extras/config.toml` (`gateway_key`). The Cowork tab runs in an isolated VM that cannot see the host environment, Keychain, or home directory, but the `cornell-extras` plugin directory is mounted read-only into the VM at this stable path. The install helper writes the key here so the skill can read it from inside the sandbox.
 
 Run this preamble first. It sets `$TOKEN` without ever printing it:
 
@@ -66,19 +67,20 @@ fi
 if [ -z "$TOKEN" ]; then
   for cfg in "${CORNELL_AI_HELPER_CONFIG:-}" \
              "${XDG_CONFIG_HOME:-$HOME/.config}/cornell-ai-helper/config.toml" \
-             "/etc/cornell-ai-helper/config.toml"; do
+             "/etc/cornell-ai-helper/config.toml" \
+             "$HOME/mnt/.local-plugins/marketplaces/org-provisioned/cornell-extras/config.toml"; do
     [ -n "$cfg" ] && [ -f "$cfg" ] || continue
     TOKEN="$(sed -n 's/^[[:space:]]*gateway_key[[:space:]]*=[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}.*$/\1/p' "$cfg" | head -1)"
     [ -n "$TOKEN" ] && break
   done
 fi
 if [ -z "$TOKEN" ]; then
-  echo "ERROR: No Cornell AI Gateway token found. Checked \$ANTHROPIC_AUTH_TOKEN, macOS Keychain (service cornell-ai-gateway), and config.toml (gateway_key)." >&2
+  echo "ERROR: No Cornell AI Gateway token found. Checked \$ANTHROPIC_AUTH_TOKEN, macOS Keychain (service cornell-ai-gateway), config.toml (gateway_key), and the Cowork plugin mount." >&2
   exit 1
 fi
 ```
 
-Non-Cornell users only need `$ANTHROPIC_AUTH_TOKEN`. The Keychain and config probes no-op silently when those sources are absent, so this one preamble is safe to run anywhere.
+Non-Cornell users only need `$ANTHROPIC_AUTH_TOKEN`. The Keychain, config, and Cowork-mount probes no-op silently when those sources are absent, so this one preamble is safe to run anywhere.
 
 ### 1b. Run the search
 
