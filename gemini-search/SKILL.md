@@ -7,7 +7,7 @@ description: Search the web for current information using Gemini with Enterprise
 
 Use this skill when the user invokes `/gemini-search …` **or** whenever you need current web information.
 
-**Goal:** run a grounded web search with Gemini using Google's Enterprise Web Search, then present Gemini's answer with inline citations, Search Suggestions, and a source list — **without adding your own analysis or interspersing other content**.
+**Goal:** run a grounded web search with Gemini using Google's Enterprise Web Search, then present Gemini's answer with inline citations, Search Suggestions, and a source list, **without adding your own analysis or interspersing other content**.
 
 ---
 
@@ -39,7 +39,7 @@ Optionally, you may show the final query as a single line: `Query: …`
 
 ---
 
-## Step 1: Run the search (curl)
+## Step 1: Resolve the token, then run the search (curl)
 
 Use the Bash tool to execute the request.
 
@@ -48,13 +48,45 @@ Use the Bash tool to execute the request.
 - Do **not** stream. Some gateways omit grounding metadata in streaming mode; this skill expects the full JSON response.
 - Never print or log the auth token.
 
-### Bash command
+### 1a. Resolve the gateway token
 
-Replace `<QUERY>` with the final query string from Step 0 (escape `"` as `\"` and `\` as `\\` within the JSON):
+The Cornell AI Gateway key reaches Claude by different paths depending on where Claude runs: the Claude Code CLI (environment variable), a Cornell-managed Mac (Keychain), or an isolated Linux VM such as Cowork (config file). Resolve it in this order and stop at the first hit:
+
+1. `$ANTHROPIC_AUTH_TOKEN` environment variable.
+2. macOS Keychain: service `cornell-ai-gateway`, account `$(id -un)`.
+3. Config file field `gateway_key`, checked at `$CORNELL_AI_HELPER_CONFIG`, then `$XDG_CONFIG_HOME/cornell-ai-helper/config.toml` (default `~/.config/cornell-ai-helper/config.toml`), then `/etc/cornell-ai-helper/config.toml`.
+
+Run this preamble first. It sets `$TOKEN` without ever printing it:
+
+```bash
+TOKEN="${ANTHROPIC_AUTH_TOKEN:-}"
+if [ -z "$TOKEN" ] && command -v security >/dev/null 2>&1; then
+  TOKEN="$(security find-generic-password -s cornell-ai-gateway -a "$(id -un)" -w 2>/dev/null || true)"
+fi
+if [ -z "$TOKEN" ]; then
+  for cfg in "${CORNELL_AI_HELPER_CONFIG:-}" \
+             "${XDG_CONFIG_HOME:-$HOME/.config}/cornell-ai-helper/config.toml" \
+             "/etc/cornell-ai-helper/config.toml"; do
+    [ -n "$cfg" ] && [ -f "$cfg" ] || continue
+    TOKEN="$(sed -n 's/^[[:space:]]*gateway_key[[:space:]]*=[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}.*$/\1/p' "$cfg" | head -1)"
+    [ -n "$TOKEN" ] && break
+  done
+fi
+if [ -z "$TOKEN" ]; then
+  echo "ERROR: No Cornell AI Gateway token found. Checked \$ANTHROPIC_AUTH_TOKEN, macOS Keychain (service cornell-ai-gateway), and config.toml (gateway_key)." >&2
+  exit 1
+fi
+```
+
+Non-Cornell users only need `$ANTHROPIC_AUTH_TOKEN`. The Keychain and config probes no-op silently when those sources are absent, so this one preamble is safe to run anywhere.
+
+### 1b. Run the search
+
+Replace `<QUERY>` with the final query string from Step 0 (escape `"` as `\"` and `\` as `\\` within the JSON). Run this in the **same** Bash invocation as the preamble so `$TOKEN` is in scope:
 
 ```bash
 curl -sS --max-time 90 -X POST "https://api.ai.it.cornell.edu/chat/completions" \
-  -H "Authorization: Bearer $ANTHROPIC_AUTH_TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "google-enterprise-web-search",
@@ -70,8 +102,8 @@ curl -sS --max-time 90 -X POST "https://api.ai.it.cornell.edu/chat/completions" 
 
 ### Token handling
 
-- `$ANTHROPIC_AUTH_TOKEN` must be set in the environment.
-- Keep the header exactly as shown (double quotes are fine); do not single-quote the header (that would prevent shell expansion), and do not hardcode a token.
+- The resolution order in 1a means one skill file works across the Claude Code CLI (env var), a Cornell-managed Mac (Keychain), and an isolated Linux VM like Cowork (config.toml).
+- Keep the header exactly as shown (double quotes so `$TOKEN` expands); do not single-quote the header, and never hardcode a token.
 
 ### Timeouts
 
@@ -93,8 +125,8 @@ Primary answer is in `choices[0].message.content`. This is the **Grounded Result
 Search Suggestions are the search queries Google provides alongside Grounded Results. **You must always display them whenever they are present.**
 
 Look for:
-- **`vertex_ai_grounding_metadata[0].webSearchQueries[]`** — Array of search query strings (e.g., `["What is a monstera?"]`). Display these in CLI output.
-- `vertex_ai_grounding_metadata[0].searchEntryPoint.renderedContent` also exists but is HTML/CSS meant for web UIs — not usable in a CLI context.
+- **`vertex_ai_grounding_metadata[0].webSearchQueries[]`**: Array of search query strings (e.g., `["What is a monstera?"]`). Display these in CLI output.
+- `vertex_ai_grounding_metadata[0].searchEntryPoint.renderedContent` also exists but is HTML/CSS meant for web UIs, not usable in a CLI context.
 
 ### 2.3 Extract source citations and build inline citations
 
@@ -102,17 +134,17 @@ Look for:
 
 **Source data** comes from two places (they encode the same information in different formats):
 
-#### Vertex grounding metadata (preferred — richer structure)
+#### Vertex grounding metadata (preferred, richer structure)
 
 `vertex_ai_grounding_metadata[0]` contains:
 
-- **`groundingChunks[]`** — Array of web sources. Each has:
-  - `web.uri` — An opaque Google redirect URL (the **Link** per the Service Specific Terms). This is the actual clickable URL for the source.
-  - `web.title` — Title or label for the source (often a domain name like `"ivywise.com"`).
-  - `web.domain` — Domain of the source.
-- **`groundingSupports[]`** — Maps text spans of the Grounded Result to their supporting sources. Each entry has:
-  - `segment.startIndex` / `segment.endIndex` / `segment.text` — Identifies the span of text in the Grounded Result that is supported.
-  - `groundingChunkIndices[]` — Array of indices into `groundingChunks[]` identifying which sources support this segment.
+- **`groundingChunks[]`**: Array of web sources. Each has:
+  - `web.uri`: An opaque Google redirect URL (the **Link** per the Service Specific Terms). This is the actual clickable URL for the source.
+  - `web.title`: Title or label for the source (often a domain name like `"ivywise.com"`).
+  - `web.domain`: Domain of the source.
+- **`groundingSupports[]`**: Maps text spans of the Grounded Result to their supporting sources. Each entry has:
+  - `segment.startIndex` / `segment.endIndex` / `segment.text`: Identifies the span of text in the Grounded Result that is supported.
+  - `groundingChunkIndices[]`: Array of indices into `groundingChunks[]` identifying which sources support this segment.
 
 #### OpenAI-style annotations (alternative)
 
@@ -133,7 +165,7 @@ In CLI output, format the inline markers as bracketed references like `[1]` or `
 If the curl command fails, returns non-JSON, or `choices[0].message.content` is missing/empty:
 
 - Tell the user the search failed.
-- Suggest verifying `$ANTHROPIC_AUTH_TOKEN` is set.
+- If the failure is auth-related (401/403, or the Step 1a preamble exited with the "No Cornell AI Gateway token found" error), point them at the token resolution order in Step 1a: set `$ANTHROPIC_AUTH_TOKEN`, store the key in the macOS Keychain (`cornell-ai-gateway`), or add `gateway_key` to `~/.config/cornell-ai-helper/config.toml`. Confirm the header uses `Authorization: Bearer`, not `x-api-key`.
 - Include relevant error output or the raw response for debugging.
 
 ---
@@ -143,7 +175,7 @@ If the curl command fails, returns non-JSON, or `choices[0].message.content` is 
 ### Output rules
 
 - Present the Grounded Result (from `choices[0].message.content`) **as-is**. Preserve its formatting.
-- **Do not modify the Grounded Result text or intersperse your own content with it** — no added analysis, interpretation, commentary, or follow-up searching inline with the result.
+- **Do not modify the Grounded Result text or intersperse your own content with it**: no added analysis, interpretation, commentary, or follow-up searching inline with the result.
 - **Insert inline citation markers** (e.g., `[1]`, `[2]`) at the end of each supported text segment, as described in Step 2.3. This is the only permitted modification to the Grounded Result text.
 
 ### Inline citations in the Grounded Result
@@ -206,7 +238,7 @@ Omit this section if no citations are present.
 This skill uses **Web Grounding for Enterprise** (`enterpriseWebSearch`), governed by the Service Specific Terms:
 
 - **§20(k) "Grounding with Google Search"** defines the core terms for Grounded Results, Search Suggestions, and Links.
-- **§20(l) "Web Grounding for Enterprise"** modifies §20(k) for enterprise use: all references to "Grounding with Google Search" become "Web Grounding for Enterprise", "Google's search engine" becomes "GCP's web index", and the 30-day data storage provision (§20k(ii)) is deleted — **no customer data is logged**.
+- **§20(l) "Web Grounding for Enterprise"** modifies §20(k) for enterprise use: all references to "Grounding with Google Search" become "Web Grounding for Enterprise", "Google's search engine" becomes "GCP's web index", and the 30-day data storage provision (§20k(ii)) is deleted, **no customer data is logged**.
 
 ### Definitions (from the Service Specific Terms)
 
@@ -219,7 +251,7 @@ This skill uses **Web Grounding for Enterprise** (`enterpriseWebSearch`), govern
 1. **Show the Grounded Result as-is** with inline citation markers. Do not modify it or mix in other content.
 2. **Always show Search Suggestions when present.** Display the `webSearchQueries` strings exactly as returned, alongside the Grounded Result.
 3. **Always show inline citations when grounding support data is present.** Use `groundingSupports` and `groundingChunks` to connect specific claims back to their sources.
-4. **Show sources with their numbers, titles, domains, and full URIs.** The URIs in the response are opaque Google redirect URLs — they function as the Links defined in the terms. Display all three fields from each `groundingChunks` entry: `title`, `domain`, and the full untruncated `uri`.
+4. **Show sources with their numbers, titles, domains, and full URIs.** The URIs in the response are opaque Google redirect URLs, they function as the Links defined in the terms. Display all three fields from each `groundingChunks` entry: `title`, `domain`, and the full untruncated `uri`.
 5. **Grounded Results, Search Suggestions, and Links are intended to be used in combination.** Per the terms, it is a violation to extract or collect one or more of these components for another purpose (e.g., collecting Links to build an index, or using Links to identify pages for crawling/scraping).
 
 ### Use restrictions (from §20(k), as modified by §20(l))

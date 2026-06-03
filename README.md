@@ -23,7 +23,7 @@ When the skill folder is placed in a [skills directory](https://docs.claude.com/
 
 | Skill | Description | Author |
 |---|---|---|
-| [`gemini-search`](gemini-search/) | Grounded web search via Gemini + Google Enterprise Web Search, called through the Cornell AI Gateway. Returns Gemini's answer with inline citations and Search Suggestions. | [@jaichandnani](https://github.com/jaichandnani) |
+| [`gemini-search`](gemini-search/README.md) | Grounded web search via Gemini + Google Enterprise Web Search, called through the Cornell AI Gateway. Returns Gemini's answer with inline citations and Search Suggestions. | [@jaichandnani](https://github.com/jaichandnani) |
 
 ## Install a skill (Claude Code)
 
@@ -51,7 +51,7 @@ Restart Claude Code (or run `/skills` to confirm it loaded).
 
 Most skills in this repo call the **Cornell AI Gateway** (`https://api.ai.it.cornell.edu`) and require:
 
-- A Cornell AI Gateway key. Set as `ANTHROPIC_AUTH_TOKEN` in the environment Claude Code runs in.
+- A Cornell AI Gateway key. Set it as `ANTHROPIC_AUTH_TOKEN`, or store it where the skill can find it. The `gemini-search` skill resolves the key from the environment, then the macOS Keychain (`cornell-ai-gateway`), then `~/.config/cornell-ai-helper/config.toml`, so it works in the CLI, on a managed Mac, and in an isolated Linux VM. See [`gemini-search/README.md`](gemini-search/README.md#token-resolution).
 - `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` (required for the LiteLLM-fronted gateway).
 - Cornell network or VPN access if any skill ever calls campus-only endpoints (none currently).
 

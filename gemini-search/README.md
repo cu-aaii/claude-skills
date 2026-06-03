@@ -1,0 +1,128 @@
+# gemini-search
+
+Grounded web search for Claude Code, run through the Cornell AI Gateway. The skill sends your query to Gemini with Google's **Enterprise Web Search** grounding, then returns Gemini's answer with inline citations, Google Search Suggestions, and a numbered source list.
+
+This README is the human-facing guide. The machine-facing instructions Claude actually follows live in [`SKILL.md`](SKILL.md).
+
+## What it does
+
+When you type `/gemini-search <query>` (or when Claude decides it needs current web information), the skill:
+
+1. Turns your request into a focused search query.
+2. Resolves your Cornell AI Gateway token (see [Token resolution](#token-resolution)).
+3. POSTs to the gateway's `/chat/completions` endpoint with the `enterpriseWebSearch` tool enabled.
+4. Parses the grounding metadata and renders:
+   - The **Grounded Result** (Gemini's answer), shown as-is.
+   - Inline citation markers (`[1]`, `[2]`) tied to specific claims.
+   - **Search Suggestions** (the related queries Google returns).
+   - A **Sources** list with each source's title, domain, and full redirect URI.
+
+It is meant as a drop-in replacement for Claude Code's built-in `WebSearch`, with citations and a curated enterprise index.
+
+## How it works
+
+```
+/gemini-search "<query>"
+        │
+        ▼
+  resolve token  ──►  env var  →  macOS Keychain  →  config.toml  →  error
+        │
+        ▼
+  POST https://api.ai.it.cornell.edu/chat/completions
+       model: google-enterprise-web-search
+       tools: [{ enterpriseWebSearch: {} }]
+        │
+        ▼
+  OpenAI Chat Completions JSON + vertex_ai_grounding_metadata
+        │
+        ▼
+  Grounded Result + [n] inline citations + Search Suggestions + Sources
+```
+
+The endpoint returns standard OpenAI-style JSON. The grounding payload (`vertex_ai_grounding_metadata`) carries `webSearchQueries`, `groundingChunks` (the sources), and `groundingSupports` (which span of text maps to which source). The skill uses those to build the inline citations.
+
+## Prerequisites
+
+- A **Cornell AI Gateway key**. The gateway is LiteLLM-fronted, so it uses `Authorization: Bearer <key>`, **not** `x-api-key`.
+- `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` in the environment Claude Code runs in (required for the LiteLLM-fronted gateway).
+- Network access to `https://api.ai.it.cornell.edu`.
+
+## Token resolution
+
+The skill resolves the gateway key from the first source that has it, so one skill file works across the CLI, a managed Mac, and an isolated Linux VM (for example, Cowork, which does not inject `$ANTHROPIC_AUTH_TOKEN` into its VM shell):
+
+| Order | Source | Where |
+|---|---|---|
+| 1 | Environment variable | `$ANTHROPIC_AUTH_TOKEN` |
+| 2 | macOS Keychain | service `cornell-ai-gateway`, account `$(id -un)` |
+| 3 | Config file | `gateway_key` in `$CORNELL_AI_HELPER_CONFIG`, then `$XDG_CONFIG_HOME/cornell-ai-helper/config.toml` (default `~/.config/cornell-ai-helper/config.toml`), then `/etc/cornell-ai-helper/config.toml` |
+
+If none of these yields a token, the skill stops with a clear error naming all three locations. Non-Cornell users only need source 1; sources 2 and 3 probe silently and no-op when absent.
+
+The Keychain and config locations match what the Cornell AI Gateway install helper writes, so on a managed endpoint the skill picks up the key with no extra setup.
+
+## Install (Claude Code)
+
+Pick a scope and drop the folder in:
+
+```bash
+# Personal (user-level)
+git clone https://github.com/cu-aaii/claude-skills.git /tmp/cu-claude-skills
+cp -r /tmp/cu-claude-skills/gemini-search ~/.claude/skills/
+
+# Or a single-skill grab without the whole repo
+mkdir -p ~/.claude/skills/gemini-search
+curl -sSL https://raw.githubusercontent.com/cu-aaii/claude-skills/main/gemini-search/SKILL.md \
+  -o ~/.claude/skills/gemini-search/SKILL.md
+```
+
+Restart Claude Code (or run `/skills` to confirm it loaded), then set your token by any of the three methods above and run `/gemini-search test query`.
+
+On Cornell-managed devices, the skill ships inside the Claude Desktop packages and is installed by Jamf (Mac) or SCCM (Windows); end users do not install it by hand.
+
+## The Cornell model alias
+
+The skill calls `model: google-enterprise-web-search`, a Cornell-specific alias in the gateway's `claude_3p_apps` model group. (It replaced the older `google.gemini-2.5-flash` alias, which still resolves but should not be used in new copies.) An external, non-Cornell gateway would need its own equivalent grounding-capable model name here.
+
+## Example output
+
+```
+Cornell University is a private Ivy League research university and New York's
+federal land-grant institution.[1][2]
+
+## Search Suggestions
+- Cornell University history
+- Is Cornell public or private
+
+## Sources
+[1] wikipedia.org (wikipedia.org)
+    https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIY...
+[2] cornell.edu (cornell.edu)
+    https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIY...
+```
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `401 Unauthorized`, or "No Cornell AI Gateway token found" | No token on any of the three sources (common in Cowork's VM, which does not export `$ANTHROPIC_AUTH_TOKEN`) | Set `$ANTHROPIC_AUTH_TOKEN`, add the key to the macOS Keychain (`cornell-ai-gateway`), or write `gateway_key` to `~/.config/cornell-ai-helper/config.toml` |
+| `403 Forbidden` | Wrong auth scheme or model name | Confirm the header is `Authorization: Bearer` (not `x-api-key`) and the model is `google-enterprise-web-search` |
+| Answer returns but no citations or Search Suggestions | Response was streamed; some gateways drop grounding metadata in streaming mode | The skill does not stream. If you adapted it, remove `"stream": true` |
+| `--max-time` timeout | Slow grounding round-trip | Keep `--max-time 90`; retry once |
+
+## Compliance
+
+This skill uses Web Grounding for Enterprise (`enterpriseWebSearch`), governed by Google's Service Specific Terms (§20(k) as modified by §20(l)). Grounded Results, Search Suggestions, and Links must be shown together and not harvested for other purposes. The full requirements are in the "Compliance notes" section of [`SKILL.md`](SKILL.md). Read those before adapting the skill for other uses.
+
+## Canonical source and downstream copies
+
+This file in `cu-aaii/claude-skills` is the **single source of truth** for `gemini-search`. Other copies are deployment artifacts that must be re-synced from here, not edited in place:
+
+- `ai-cli-workspace/.claude/skills/gemini-search/SKILL.md` and `.claude/commands/gemini-search.md`
+- `cu-aaii/claude-desktop-packages-3p/litellm-api-gateway/{macos,windows,windows-slim}/payload/plugins/cornell-extras/skills/gemini-search/SKILL.md`
+
+To re-sync after changing the canonical `SKILL.md`, copy it over each downstream path and confirm the checksums match (`md5`/`md5sum`). Keeping them byte-identical is the point: one skill, many delivery channels.
+
+## Credits
+
+Original skill author: **Jai Chandnani** ([@jaichandnani](https://github.com/jaichandnani)), Cornell AI Hub.
