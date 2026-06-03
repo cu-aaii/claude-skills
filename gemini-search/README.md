@@ -116,14 +116,38 @@ federal land-grant institution.[1][2]
 
 This skill uses Web Grounding for Enterprise (`enterpriseWebSearch`), governed by Google's Service Specific Terms (§20(k) as modified by §20(l)). Grounded Results, Search Suggestions, and Links must be shown together and not harvested for other purposes. The full requirements are in the "Compliance notes" section of [`SKILL.md`](SKILL.md). Read those before adapting the skill for other uses.
 
-## Canonical source and downstream copies
+## Canonical source and deployment
 
-This file in `cu-aaii/claude-skills` is the **single source of truth** for `gemini-search`. Other copies are deployment artifacts that must be re-synced from here, not edited in place:
+This file in `cu-aaii/claude-skills` is the **single source of truth** for `gemini-search`. Going forward, endpoint deployment should **fetch the skill from this repo at a pinned ref**, not vendor and hand-copy it. That gives one file, version tracking, and no drift across machines.
+
+### Deploy by fetching a pinned ref (recommended)
+
+Both the macOS (Jamf) and Windows (SCCM) deploy steps fetch the same file into the endpoint's org-plugin source, then let Claude Desktop materialize it into the Cowork cache:
+
+```bash
+# Pin to a reviewed tag (bump deliberately for change control); avoid live `main` on fleet.
+REF="gemini-search-v1.1"
+DEST="/Library/Application Support/Claude/org-plugins/cornell-extras/skills/gemini-search"  # macOS system source
+mkdir -p "$DEST"
+curl -fsSL "https://raw.githubusercontent.com/cu-aaii/claude-skills/${REF}/gemini-search/SKILL.md" -o "$DEST/SKILL.md"
+```
+
+```powershell
+# Windows (SCCM) equivalent. $Dest is the Windows org-plugin source (confirm exact path on a Windows box).
+$Ref  = "gemini-search-v1.1"
+$Dest = "$env:ProgramData\Claude\org-plugins\cornell-extras\skills\gemini-search"
+New-Item -ItemType Directory -Force -Path $Dest | Out-Null
+Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/cu-aaii/claude-skills/$Ref/gemini-search/SKILL.md" -OutFile "$Dest\SKILL.md"
+```
+
+Guardrails: pin to a **tag/commit**, not `main`; require **PR review / branch protection** on this repo before it feeds the fleet (a commit here becomes fleet-impacting); allow endpoint egress to `raw.githubusercontent.com` at deploy time. The per-user gateway key is **not** in this repo: it stays in the OS keychain and is mirrored locally at runtime.
+
+### Downstream copies (legacy, being retired)
+
+These vendored copies exist for now and must stay byte-identical to this file until deployment fully switches to the fetch model above; verify with `md5`/`md5sum`:
 
 - `ai-cli-workspace/.claude/skills/gemini-search/SKILL.md` and `.claude/commands/gemini-search.md`
 - `cu-aaii/claude-desktop-packages-3p/litellm-api-gateway/{macos,windows,windows-slim}/payload/plugins/cornell-extras/skills/gemini-search/SKILL.md`
-
-To re-sync after changing the canonical `SKILL.md`, copy it over each downstream path and confirm the checksums match (`md5`/`md5sum`). Keeping them byte-identical is the point: one skill, many delivery channels.
 
 ## Credits
 
