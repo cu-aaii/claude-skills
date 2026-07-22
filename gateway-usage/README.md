@@ -38,9 +38,11 @@ The key is never printed; output truncates to the last 4 characters.
 |---|---|---|
 | Claude Code CLI (terminal) | Yes | env var / Keychain / config |
 | Claude Desktop + in-app Code tab (managed Mac/Windows) | Yes | Keychain / helper config.toml |
-| Managed Cowork (Linux sandbox) | Yes, when the `cornell-extras` plugin is installed | mounted config.toml |
+| Managed Cowork (Linux sandbox) | **No (as built)** | endpoint holds no gateway key |
 
-Dependencies: `curl`, `awk`, `sed`, `mktemp` (all present on macOS, Linux, and the Cowork sandbox). `python3` is not required; `jq` is optional and used only by `--json`.
+This skill reads spend from live response headers, so it needs a gateway key and `curl` **on the endpoint**. That holds in the CLI and the in-app Code tab. It does **not** hold in the Cornell managed-Cowork sandbox, where the gateway credential lives server-side in the MCP and the endpoint has no key or curl path (the same reason web search there uses a server-side MCP tool rather than a direct gateway call). Supporting Cowork would require an equivalent server-side MCP tool that returns spend; until then, Cowork users should check the admin UI at `https://api.ai.it.cornell.edu/ui`.
+
+Dependencies: `curl`, `awk`, `sed`, `mktemp` (present on macOS and Linux). `python3` is not required; `jq` is optional and used only by `--json`.
 
 ## Usage
 

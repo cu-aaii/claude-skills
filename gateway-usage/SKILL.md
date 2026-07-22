@@ -50,9 +50,11 @@ Flags:
 
 ## Where this runs
 
+This skill reads spend from live `x-litellm-*` response headers, which requires a gateway key on the endpoint plus `curl`. That is true in the CLI and the in-app Code tab, but **not** in the Cowork sandbox.
+
 - **Claude Code CLI (terminal):** full support. Key comes from `$ANTHROPIC_AUTH_TOKEN`, or the Keychain/config fallbacks.
-- **Claude Desktop / in-app Code tab on a managed Mac or Windows box:** works. The key is resolved from the macOS Keychain (`cornell-ai-gateway`) or the `cornell-ai-helper` config.toml written by the endpoint-management helper.
-- **Managed Cowork (isolated Linux sandbox):** works **when** the `cornell-extras` plugin is installed, because that is what mounts `config.toml` (with `gateway_key`) into the sandbox at the path in source #4. The script depends only on `curl`, `awk`, `sed`, and `mktemp` (all present in the sandbox); `python3` is not required, and `jq` is optional (used only by `--json`).
+- **Claude Desktop / in-app Code tab on a managed Mac or Windows box:** works. The key is resolved from the macOS Keychain (`cornell-ai-gateway`) or the `cornell-ai-helper` config.toml written by the endpoint-management helper. This is the same lane as the direct-gateway `gemini-search` skill. The script depends only on `curl`, `awk`, `sed`, and `mktemp`; `python3` is not required, and `jq` is optional (used only by `--json`).
+- **Managed Cowork (isolated Linux sandbox):** **not supported by this skill.** In the Cornell managed-Cowork model the gateway credential lives server-side in the MCP; the Cowork endpoint holds no gateway key and has no `curl` path to the gateway (this is why web search there uses the `gemini-search-cowork` skill, which calls a server-side MCP tool instead of curling). A Cowork usage check would need an equivalent **server-side MCP tool** that returns spend, not a client-side header read. Until such a tool exists, direct Cowork users to the admin UI at `https://api.ai.it.cornell.edu/ui`.
 
 ## Notes for whoever maintains this skill
 
