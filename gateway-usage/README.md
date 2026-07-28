@@ -23,12 +23,10 @@ Copy the `gateway-usage/` folder into your Claude skills directory (e.g. `.claud
 
 ## Key resolution
 
-The key is resolved in this order (first hit wins), matching the `gemini-search` skill so one file works everywhere:
+The key is resolved in this order (first hit wins):
 
 1. `$ANTHROPIC_AUTH_TOKEN` (or `$OPENAI_API_KEY`) — Claude Code CLI
 2. macOS Keychain, service `cornell-ai-gateway` — managed Mac
-3. `gateway_key` in `cornell-ai-helper/config.toml` (`$CORNELL_AI_HELPER_CONFIG`, `~/.config/...`, `/etc/...`)
-4. Cowork sandbox mount: `~/mnt/.local-plugins/marketplaces/org-provisioned/cornell-extras/config.toml`
 
 The key is never printed; output truncates to the last 4 characters.
 
@@ -36,8 +34,8 @@ The key is never printed; output truncates to the last 4 characters.
 
 | Environment | Works? | Key source |
 |---|---|---|
-| Claude Code CLI (terminal) | Yes | env var / Keychain / config |
-| Claude Desktop + in-app Code tab (managed Mac/Windows) | Yes | Keychain / helper config.toml |
+| Claude Code CLI (terminal) | Yes | env var / Keychain |
+| Claude Desktop + in-app Code tab (managed Mac/Windows) | Yes | Keychain |
 | Managed Cowork (Linux sandbox) | **No (as built)** | endpoint holds no gateway key |
 
 This skill reads spend from live response headers, so it needs a gateway key and `curl` **on the endpoint**. That holds in the CLI and the in-app Code tab. It does **not** hold in the Cornell managed-Cowork sandbox, where the gateway credential lives server-side in the MCP and the endpoint has no key or curl path (the same reason web search there uses a server-side MCP tool rather than a direct gateway call). Supporting Cowork would require an equivalent server-side MCP tool that returns spend; until then, Cowork users should check the admin UI at `https://api.ai.it.cornell.edu/ui`.
