@@ -11,7 +11,7 @@ Use this skill whenever a user asks about their Cornell AI Gateway (LiteLLM, `ap
 
 Run the bundled `scripts/usage.sh`, which:
 
-1. Resolves the gateway key from a 4-source order (env, then macOS Keychain, then `cornell-ai-helper` config.toml, then Cowork plugin mount), so one file works across the Claude Code CLI, a managed Mac, and the Cowork sandbox.
+1. Resolves the gateway key from `$ANTHROPIC_AUTH_TOKEN` (or `$OPENAI_API_KEY`), then the macOS Keychain service `cornell-ai-gateway`, so one file works across the Claude Code CLI and a managed Mac.
 2. Makes one cheap 1-token completion call to capture the live `x-litellm-*` response headers (spend, max budget, per-call cost, gateway version).
 3. Attempts `GET /key/info` as a bonus (some keys may have broader access), but expects and handles a 403 gracefully. On the Cornell gateway, normal end-user keys are restricted to `llm_api_routes` only and cannot call `/key/info`, `/user/info`, or `/spend/logs`. Header data is the primary and usually only source.
 4. Prints a clean summary: spend to date, max budget, computed remaining budget, this check's own cost, TPM/RPM limits if present, and the standing billing caveats (flat $0.002/request fee, $10/mo free tier is per TEAM not per key, 90-day key expiry, midnight-UTC reset cadence).
@@ -47,7 +47,7 @@ Flags:
   - Every request costs a flat **$0.002** on top of token cost, including failed/errored requests.
 - If TPM/RPM rate-limit headers came back, mention them; if not, say plainly that the key has no rate limit configured (this is normal, not a problem).
 - If `/key/info` was blocked (expected 403), do not treat it as an error to the user. Just note that exact budget-reset-date and TPM/RPM limit detail aren't available to end-user keys on this gateway, and if they need that, their team admin can see it in the UI at `https://api.ai.it.cornell.edu/ui` (Virtual Keys, then their key).
-- If the script exits 1 (no key found), tell the user how to set `ANTHROPIC_AUTH_TOKEN` or where their key normally lives (Keychain / config.toml).
+- If the script exits 1 (no key found), tell the user how to set `ANTHROPIC_AUTH_TOKEN` or where their key normally lives (the `cornell-ai-gateway` Keychain entry on a managed Mac).
 - If the script exits 2 (gateway call failed), show the exact HTTP status and the gateway's error message verbatim, then the specific hint the script already prints (expired key, budget exceeded, etc). Do not guess beyond what the script reported.
 - Never print or log the full key. The script already truncates to the last 4 characters; preserve that truncation in your response.
 
@@ -55,8 +55,8 @@ Flags:
 
 This skill reads spend from live `x-litellm-*` response headers, which requires a gateway key on the endpoint plus `curl`. That is true in the CLI and the in-app Code tab, but **not** in the Cowork sandbox.
 
-- **Claude Code CLI (terminal):** full support. Key comes from `$ANTHROPIC_AUTH_TOKEN`, or the Keychain/config fallbacks.
-- **Claude Desktop / in-app Code tab on a managed Mac or Windows box:** works. The key is resolved from the macOS Keychain (`cornell-ai-gateway`) or the `cornell-ai-helper` config.toml written by the endpoint-management helper. The script depends only on `curl`, `awk`, `sed`, and `mktemp`; `python3` is not required, and `jq` is optional (used only by `--json`).
+- **Claude Code CLI (terminal):** full support. Key comes from `$ANTHROPIC_AUTH_TOKEN`, or the macOS Keychain fallback.
+- **Claude Desktop / in-app Code tab on a managed Mac or Windows box:** works. The key is resolved from the macOS Keychain (`cornell-ai-gateway`). The script depends only on `curl`, `awk`, `sed`, and `mktemp`; `python3` is not required, and `jq` is optional (used only by `--json`).
 - **Managed Cowork (isolated Linux sandbox):** **not supported by this skill.** In the Cornell managed-Cowork model the gateway credential lives server-side in the MCP; the Cowork endpoint holds no gateway key and has no `curl` path to the gateway. A Cowork usage check would need an equivalent **server-side MCP tool** that returns spend, not a client-side header read. Until such a tool exists, direct Cowork users to the admin UI at `https://api.ai.it.cornell.edu/ui`.
 
 ## Sandbox note (mktemp)
