@@ -255,7 +255,7 @@ fi
 
 echo
 echo "Reminders:"
-echo "  - Every request also carries a flat \$0.002 gateway fee on top of token cost (since 2026-01-01)."
+echo "  - Every request also carries a flat \$0.0002 gateway fee on top of token cost (\$2 per 10,000 requests, reduced 10x from \$0.002 on 2026-07-29)."
 echo "  - The \$10/mo free tier applies PER TEAM, not per key -- your team may already be past it even if your own spend looks low."
 echo "  - Budgets reset at midnight UTC on the configured cadence (daily / weekly-Monday / monthly-1st) set by your team admin."
 echo "  - Keys expire in 90 days or less. If this call failed with 401/403, ask your team admin for a fresh key."

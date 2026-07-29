@@ -14,7 +14,7 @@ Run the bundled `scripts/usage.sh`, which:
 1. Resolves the gateway key from `$ANTHROPIC_AUTH_TOKEN` (or `$OPENAI_API_KEY`), then the macOS Keychain service `cornell-ai-gateway`, so one file works across the Claude Code CLI and a managed Mac.
 2. Makes one cheap 1-token completion call to capture the live `x-litellm-*` response headers (spend, max budget, per-call cost, gateway version).
 3. Attempts `GET /key/info` as a bonus (some keys may have broader access), but expects and handles a 403 gracefully. On the Cornell gateway, normal end-user keys are restricted to `llm_api_routes` only and cannot call `/key/info`, `/user/info`, or `/spend/logs`. Header data is the primary and usually only source.
-4. Prints a clean summary: spend to date, max budget, computed remaining budget, this check's own cost, TPM/RPM limits if present, and the standing billing caveats (flat $0.002/request fee, $10/mo free tier is per TEAM not per key, 90-day key expiry, midnight-UTC reset cadence).
+4. Prints a clean summary: spend to date, max budget, computed remaining budget, this check's own cost, TPM/RPM limits if present, and the standing billing caveats (flat $0.0002/request fee, $10/mo free tier is per TEAM not per key, 90-day key expiry, midnight-UTC reset cadence).
 
 ## Key-safety rules (do not violate)
 
@@ -44,7 +44,7 @@ Flags:
 - Lead with **spend**, **max budget**, and **remaining budget** (computed as `max_budget - spend`; the gateway does not emit a dedicated remaining-budget header on this deployment, verified 2026-07-22).
 - Always repeat, in your own words, these two caveats (do not omit them):
   - The $10/mo free tier is **per team**, not per key. A low personal spend number doesn't mean the team is still free.
-  - Every request costs a flat **$0.002** on top of token cost, including failed/errored requests.
+  - Every request costs a flat **$0.0002** on top of token cost, including failed/errored requests. That is **$2 per 10,000 requests**, reduced 10x from $0.002 on 2026-07-29 (source: Cornell gateway admin). If you see the old $0.002 figure quoted anywhere, it is stale.
 - If TPM/RPM rate-limit headers came back, mention them; if not, say plainly that the key has no rate limit configured (this is normal, not a problem).
 - If `/key/info` was blocked (expected 403), do not treat it as an error to the user. Just note that exact budget-reset-date and TPM/RPM limit detail aren't available to end-user keys on this gateway, and if they need that, their team admin can see it in the UI at `https://api.ai.it.cornell.edu/ui` (Virtual Keys, then their key).
 - If the script exits 1 (no key found), tell the user how to set `ANTHROPIC_AUTH_TOKEN` or where their key normally lives (the `cornell-ai-gateway` Keychain entry on a managed Mac).

@@ -22,7 +22,7 @@ Cornell AI Gateway usage -- key ending in ...a1b2
 Spend to date:      $3.4200
 Max budget:          $10.0000
 Remaining budget:    $6.5800 (computed: max_budget - spend)
-This check call cost: $0.0021 (the 1-token probe used to read these headers)
+This check call cost: $0.0003 (the 1-token probe used to read these headers)
 Probe model:         anthropic.claude-4.5-haiku
 Gateway version:     1.93.0
 
@@ -31,7 +31,7 @@ Rate limits: none returned (your key likely has no TPM/RPM cap set).
 Budget reset / TPM / RPM detail (from /key/info): blocked (403) -- normal end-user keys on this gateway are restricted to llm_api_routes only; /key/info, /user/info, and /spend/logs are not reachable. Header data below is the only source.
 
 Reminders:
-  - Every request also carries a flat $0.002 gateway fee on top of token cost (since 2026-01-01).
+  - Every request also carries a flat $0.0002 gateway fee on top of token cost ($2 per 10,000 requests, reduced 10x from $0.002 on 2026-07-29).
   - The $10/mo free tier applies PER TEAM, not per key -- your team may already be past it even if your own spend looks low.
   - Budgets reset at midnight UTC on the configured cadence (daily / weekly-Monday / monthly-1st) set by your team admin.
   - Keys expire in 90 days or less. If this call failed with 401/403, ask your team admin for a fresh key.
@@ -68,7 +68,7 @@ The gateway key is never printed in full; output always truncates to the last 4 
 ## Caveats this skill always surfaces
 
 - The $10/mo free tier is **per team**, not per key.
-- Every request costs a flat **$0.002** on top of token cost, including failed requests.
+- Every request costs a flat **$0.0002** on top of token cost ($2 per 10,000 requests), including failed requests. Reduced 10x from $0.002 on 2026-07-29.
 - Keys expire in 90 days or less.
 - `/key/info`, `/user/info`, and `/spend/logs` are blocked (403) for normal end-user keys; header data is the only source of truth for this gateway.
 
