@@ -214,15 +214,28 @@ if [ "$JSON_OUT" = "1" ]; then
   exit 0
 fi
 
+# Render a gateway-supplied float as plain decimal money. The gateway returns
+# raw floats, so spend arrives as 239.51146575000084 and tiny per-call costs
+# arrive in scientific notation (1.3e-05). Both read as noise. Falls back to the
+# raw value when it isn't numeric, so a gateway format change can't blank a line
+# out. $2 = decimal places (default 4).
+fmtmoney() {
+  awk -v c="$1" -v p="${2:-4}" 'BEGIN {
+    if (c ~ /^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$/) {
+      fmt = "%." p "f"; printf fmt, c+0
+    } else printf "%s", c
+  }'
+}
+
 echo "Cornell AI Gateway usage -- key ending in ...${KEY_TAIL}"
 echo "-----------------------------------------------------"
 if [ -n "$KEY_SPEND" ]; then
-  printf 'Spend to date:      $%s\n' "$KEY_SPEND"
+  printf 'Spend to date:      $%s\n' "$(fmtmoney "$KEY_SPEND")"
 else
   echo "Spend to date:       (not returned by the gateway -- see note below)"
 fi
 if [ -n "$KEY_MAX_BUDGET" ]; then
-  printf 'Max budget:          $%s\n' "$KEY_MAX_BUDGET"
+  printf 'Max budget:          $%s\n' "$(fmtmoney "$KEY_MAX_BUDGET" 2)"
 else
   echo "Max budget:          (no per-key budget configured, or not returned)"
 fi
@@ -230,7 +243,8 @@ if [ -n "$REMAINING_BUDGET" ]; then
   printf 'Remaining budget:    $%s (computed: max_budget - spend)\n' "$REMAINING_BUDGET"
 fi
 if [ -n "$RESPONSE_COST" ]; then
-  printf 'This check call cost: $%s (the 1-token probe used to read these headers)\n' "$RESPONSE_COST"
+  printf 'This check call cost: $%s (the 1-token probe used to read these headers)\n' \
+    "$(fmtmoney "$RESPONSE_COST" 6)"
 fi
 [ -n "$MODEL_GROUP" ] && printf 'Probe model:         %s\n' "$MODEL_GROUP"
 [ -n "$LITELLM_VERSION" ] && printf 'Gateway version:     %s\n' "$LITELLM_VERSION"
