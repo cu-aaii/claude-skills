@@ -44,7 +44,6 @@ No setup required beyond a Cornell AI Gateway key reachable through one of these
 1. `$ANTHROPIC_AUTH_TOKEN` (or `$OPENAI_API_KEY` as a fallback) — Claude Code CLI
 2. macOS Keychain, service `cornell-ai-gateway`, account `$(id -un)` — managed Mac
 3. `gateway_key` field in a `cornell-ai-helper` config.toml: `$CORNELL_AI_HELPER_CONFIG`, `$XDG_CONFIG_HOME/cornell-ai-helper/config.toml` (default `~/.config/cornell-ai-helper/config.toml`), or `/etc/cornell-ai-helper/config.toml`
-4. Cowork sandbox plugin mount config.toml
 
 The gateway key is never printed in full; output always truncates to the last 4 characters.
 
@@ -63,7 +62,7 @@ The gateway key is never printed in full; output always truncates to the last 4 
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | No gateway key found in any of the 4 sources |
+| 1 | No gateway key found in any of the 3 sources |
 | 2 | Gateway call failed (non-200 on the probe request) |
 | 3 | `-h`/`--help` invoked |
 

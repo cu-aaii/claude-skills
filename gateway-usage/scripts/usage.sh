@@ -44,8 +44,6 @@ gemini-search skill so one file works across every environment:
   3. Config file "gateway_key" field: $CORNELL_AI_HELPER_CONFIG,
      $XDG_CONFIG_HOME/cornell-ai-helper/config.toml (default
      ~/.config/cornell-ai-helper/config.toml), /etc/cornell-ai-helper/config.toml
-  4. Cowork sandbox mount:
-     $HOME/mnt/.local-plugins/marketplaces/org-provisioned/cornell-extras/config.toml
 EOF
 }
 
@@ -60,7 +58,7 @@ for arg in "${@:-}"; do
 done
 
 # --- Step 1: resolve the token. Never echo it. -----------------------------
-# Same 4-source order as the gemini-search skill. Each probe no-ops silently
+# Same 3-source order as the gemini-search skill. Each probe no-ops silently
 # when its source is absent, so this block is safe to run in any environment.
 # macOS mktemp ignores $TMPDIR unless told to with -p; some sandboxed
 # environments (e.g. Claude Code's own sandbox) only allow writes under
@@ -78,8 +76,7 @@ fi
 if [ -z "$TOKEN" ]; then
   for cfg in "${CORNELL_AI_HELPER_CONFIG:-}" \
              "${XDG_CONFIG_HOME:-$HOME/.config}/cornell-ai-helper/config.toml" \
-             "/etc/cornell-ai-helper/config.toml" \
-             "$HOME/mnt/.local-plugins/marketplaces/org-provisioned/cornell-extras/config.toml"; do
+             "/etc/cornell-ai-helper/config.toml"; do
     [ -n "$cfg" ] && [ -f "$cfg" ] || continue
     TOKEN="$(sed -n 's/^[[:space:]]*gateway_key[[:space:]]*=[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}.*$/\1/p' "$cfg" | head -1)"
     [ -n "$TOKEN" ] && break
@@ -89,7 +86,7 @@ fi
 if [ -z "$TOKEN" ]; then
   echo "ERROR: No Cornell AI Gateway token found." >&2
   echo "Checked: \$ANTHROPIC_AUTH_TOKEN / \$OPENAI_API_KEY, macOS Keychain (service cornell-ai-gateway)," >&2
-  echo "config.toml (gateway_key), and the Cowork plugin mount." >&2
+  echo "and config.toml (gateway_key)." >&2
   echo "Set one of these, e.g.: export ANTHROPIC_AUTH_TOKEN=sk-..." >&2
   exit 1
 fi
